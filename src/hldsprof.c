@@ -25,18 +25,22 @@
 /* AMX Mod X SDK ABI v4. Only the leading AMX fields and AMX header fields
  * needed to identify the code range are declared here. */
 typedef int32_t cell;
-typedef struct {
+typedef struct Amx Amx;
+typedef int (*Dispatch)(Amx *, cell, cell *, cell *);
+struct Amx {
     unsigned char *base;
-    void *data, *callback, *debug;
+    void *data;
+    Dispatch callback;
+    void *debug;
     cell cip, frm, hea, hlw, stk, stp;
     int flags;
-} Amx;
+};
 typedef struct __attribute__((packed)) {
     int32_t size;
     uint16_t magic;
     uint8_t file_version, amx_version;
     int16_t flags, defsize;
-    int32_t cod, dat, hea, stp, cip, publics, natives;
+    int32_t cod, dat, hea, stp, cip, publics, natives, libraries;
 } AmxHeader;
 typedef struct { const char *name; cell (*call)(Amx *, cell *); } Native;
 typedef struct {
@@ -55,7 +59,11 @@ static void (*server_print)(const char *, ...);
 typedef struct { uintptr_t begin, end, offset; char path[512]; } Mapping;
 typedef struct { uintptr_t begin, end; char plugin[96]; } JitRange;
 typedef struct { int kind; char file[96], name[128], version[40], status[32]; } Inventory;
-typedef struct { uint64_t start, end, cpu, number, best_cpu; unsigned best; } Gap;
+typedef struct {
+    uint64_t start, end, cpu, number, best_cpu;
+    unsigned best, slow_native;
+    uint64_t native_wall;
+} Gap;
 typedef struct { char plugin[96], name[96]; uint64_t count, total, max; } Scope;
 typedef struct { unsigned token, row; uint64_t start; Amx *owner; } Call;
 
@@ -329,6 +337,7 @@ static void write_json(FILE *f)
 {
     fprintf(f, "{\"schema\":1,\"pid\":%ld,\"unix_start\":%ld,", (long)getpid(), session.created);
     write_vm(f);
+    write_libraries(f);
     field(f, "map", session.map);
     fputc(',', f);
     field(f, "stop_reason", session.reason);
@@ -380,6 +389,15 @@ static void write_json(FILE *f)
             fputs(",\"top_plugin_cpu_ms\":", f);
             print_ms(f, gap->best_cpu);
         }
+        if (gap->slow_native) {
+            NativeTiming *fn = &lib_stats.functions[gap->slow_native - 1];
+            fputc(',', f);
+            field(f, "slow_native", fn->name);
+            fputc(',', f);
+            field(f, "slow_native_file", lib_stats.libs[fn->owner].label);
+            fputs(",\"slow_native_ms\":", f);
+            print_ms(f, gap->native_wall);
+        }
         fputc('}', f);
     }
     unsigned total = (unsigned)delivered;
@@ -392,6 +410,10 @@ static void write_json(FILE *f)
         fprintf(f, "%s{\"begin\":%u,\"end\":%u,\"offset\":%u,", i ? "," : "",
                 (unsigned)mapping->begin, (unsigned)mapping->end, (unsigned)mapping->offset);
         field(f, "path", mapping->path);
+        if (lib_stats.by_map[i]) {
+            fputc(',', f);
+            field(f, "label", lib_stats.libs[lib_stats.by_map[i]-1].label);
+        }
         fputc('}', f);
     }
     fputs("],\"jit\":[", f);
@@ -486,6 +508,7 @@ static void finish(const char *reason)
     stop_sampler();
     session.active = 0;
     vm.seen = bind_observer ? bind_observer(NULL) : 0;
+    read_library_memory();
     for (unsigned i = 0; i < vm.count; ++i)
         vm.plugins[i].resident = resident_bytes(&vm.plugins[i]);
     session.unclosed += session.depth;
@@ -529,6 +552,7 @@ static cell begin_native(Amx *amx, cell *a)
     vm.thread = pthread_self();
     snapshot_jit();
     snapshot_maps();
+    index_libraries();
     delivered = overruns = 0;
     session.start = clock_ns(CLOCK_MONOTONIC);
     session.start_cpu = clock_ns(CLOCK_THREAD_CPUTIME_ID);
@@ -593,13 +617,15 @@ static cell frame_native(Amx *amx, cell *a)
             }
             if (elapsed > session.worst[row].end - session.worst[row].start) {
                 Gap gap = {session.previous, now, since(cpu, session.previous_cpu), session.gaps,
-                           vm.best_cpu, vm.best};
+                           vm.best_cpu, vm.best, lib_stats.slowest, lib_stats.max_wall};
                 session.worst[row] = gap;
             }
         }
     }
     session.previous = now;
     vm.best_cpu = vm.best = 0;
+    lib_stats.slowest = 0;
+    lib_stats.max_wall = 0;
     session.previous_cpu = cpu;
     if (session.timeout && since(now, session.start) >= session.timeout) {
         finish("timeout");
@@ -702,7 +728,7 @@ static const Native natives[] = {
 EXPORT int AMXX_Query(int *version, ModuleInfo *info)
 {
     static const ModuleInfo module = {
-        "HLDS Profiler", "HLDS Profiler", "3.2", 0, "HLDSPROF", "hldsprof", ""
+        "HLDS Profiler", "HLDS Profiler", "3.3", 0, "HLDSPROF", "hldsprof", ""
     };
     if (!version || !info)
         return 2;

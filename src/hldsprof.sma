@@ -15,7 +15,7 @@ new bool:g_running;
 
 public plugin_init()
 {
-    register_plugin("HLDS Profiler", "3.2", "HLDS Profiler");
+    register_plugin("HLDS Profiler", "3.3", "HLDS Profiler");
     register_srvcmd("hlds_prof_start", "command_start");
     register_srvcmd("hlds_prof_stop", "command_stop");
     register_srvcmd("hlds_prof_status", "command_status");

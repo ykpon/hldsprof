@@ -21,6 +21,7 @@ typedef struct {
     unsigned mode, bytes, code, data, arena;
     int resident;
     unsigned first_public;
+    unsigned native_start, native_count;
     uint64_t frame, frame_cpu;
     Timing time;
 } Plugin;
@@ -147,6 +148,9 @@ static void record_time(Timing *t, uint64_t cpu, uint64_t wall, uint64_t inclusi
         t->max_wall = inclusive;
 }
 
+static void print_timing(FILE *, const Timing *);
+#include "library_stats.h"
+
 static cell measure_exec(VmExec execute, cell *regs, cell *retval, cell stp, cell hea)
 {
     if (!session.active || !pthread_equal(pthread_self(), vm.thread))
@@ -160,11 +164,27 @@ static cell measure_exec(VmExec execute, cell *regs, cell *retval, cell stp, cel
     Timing *fn = public_time(p, (uintptr_t)regs[2] - (uintptr_t)regs[7]);
     Run run = {0, 0, vm.current};
     vm.current = &run;
+    // Keep the original callback on the stack, even if a nested command
+    // stops the session and starts a new one before this invocation returns.
+    NativeFrame frame = {amx, amx->callback, native_frame};
+    if (frame.original == measure_native) {
+        NativeFrame *prev = native_frame;
+        while (prev && prev->amx != amx)
+            prev = prev->parent;
+        frame.original = prev ? prev->original : NULL;
+    }
+    Dispatch saved = amx->callback;
+    native_frame = &frame;
+    if (frame.original && p->native_count)
+        amx->callback = measure_native;
     uint64_t wall_start = clock_ns(CLOCK_MONOTONIC);
     uint64_t cpu_start = clock_ns(CLOCK_THREAD_CPUTIME_ID);
     cell result = execute(regs, retval, stp, hea);
     uint64_t cpu = since(clock_ns(CLOCK_THREAD_CPUTIME_ID), cpu_start);
     uint64_t wall = since(clock_ns(CLOCK_MONOTONIC), wall_start);
+    if (amx->callback == measure_native)
+        amx->callback = saved;
+    native_frame = frame.parent;
     // A command inside Pawn can finish a session or start the next one.
     if (!session.active || generation != session.sequence)
         return result;

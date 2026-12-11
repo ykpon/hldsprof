@@ -11,8 +11,15 @@ import (
 )
 
 type mapping struct {
-	Begin, End, Offset uint64
-	Path, Plugin       string
+	Begin, End, Offset  uint64
+	Path, Plugin, Label string
+}
+
+func (m mapping) name() string {
+	if m.Label != "" {
+		return filepath.Base(m.Label)
+	}
+	return filepath.Base(m.Path)
 }
 
 type symbol struct {
@@ -90,7 +97,7 @@ func resolve(pc uint64, jit, maps []mapping, libraries map[string][]symbol) loca
 		if r.Path == "" {
 			return location{"[anonymous]", ""}
 		}
-		loc := location{filepath.Base(r.Path), ""}
+		loc := location{r.name(), ""}
 		off := r.Offset + (pc - r.Begin)
 		syms := libraries[r.Path]
 		i := sort.Search(len(syms), func(i int) bool { return syms[i].start > off }) - 1

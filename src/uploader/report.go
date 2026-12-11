@@ -103,7 +103,7 @@ func summarize(data []byte) ([]byte, error) {
 			continue
 		}
 		symbols[m.Path] = readSymbols(m.Path)
-		inventory = append(inventory, row{"path": filepath.Base(m.Path), "kind": kind(m.Path), "has_function_symbols": len(symbols[m.Path]) > 0})
+		inventory = append(inventory, row{"path": m.name(), "kind": kind(m.Path), "has_function_symbols": len(symbols[m.Path]) > 0})
 	}
 	sort.SliceStable(inventory, func(i, j int) bool { return inventory[i]["path"].(string) < inventory[j]["path"].(string) })
 	samples := make([]sample, len(raw.Samples))
@@ -123,6 +123,22 @@ func summarize(data []byte) ([]byte, error) {
 		cpuTime = &raw.CPU
 	}
 	cpu := aggregate(samples, 40, cpuTime, &names)
+	// A smaller library can be absent from the global top 40. Keep its
+	// own leading symbols, still relative to the whole capture.
+	perFile := make(map[string]map[location]int)
+	for _, s := range samples {
+		if perFile[s.loc.component] == nil {
+			perFile[s.loc.component] = make(map[location]int)
+		}
+		perFile[s.loc.component][s.loc]++
+	}
+	for _, lib := range inventory {
+		if hits := perFile[lib["path"].(string)]; len(hits) > 0 {
+			rows := rank(hits, len(samples), 12, cpuTime, true)
+			lib["sampled_functions"] = rows
+			names = append(names, rows...)
+		}
+	}
 	if raw.Duration > 0 && cpuTime != nil {
 		var bins [60]int
 		for _, s := range samples {

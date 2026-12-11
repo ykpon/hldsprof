@@ -77,6 +77,13 @@ func TestOffset(t *testing.T) {
 	}
 }
 
+func TestDuplicateLibraryNames(t *testing.T) {
+	maps := []mapping{{Begin: 10, End: 20, Path: "/x/a.so", Label: "a.so"}, {Begin: 20, End: 30, Path: "/y/a.so", Label: "a.so #2"}}
+	if resolve(12, nil, maps, nil).component != "a.so" || resolve(25, nil, maps, nil).component != "a.so #2" {
+		t.Fatal("library aliases merged")
+	}
+}
+
 func TestPublish(t *testing.T) {
 	id := strings.Repeat("b", 32)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
