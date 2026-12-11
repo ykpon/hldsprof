@@ -12,7 +12,7 @@ typedef struct {
 } MetaInfo;
 
 static MetaInfo info = {
-    "5:13", "HLDS Profiler VM", "3.1", __DATE__, "HLDS Profiler",
+    "5:13", "HLDS Profiler VM", "3.2", __DATE__, "HLDS Profiler",
     "https://amxprof.hmm.su", "HLDSPROF", 1, 0
 };
 static VmMeasure observer;

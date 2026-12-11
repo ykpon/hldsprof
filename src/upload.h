@@ -79,11 +79,11 @@ static int launch_uploader(pid_t *child, char *helper, const char *path)
 
 static int upload(const char *path)
 {
-    char helper[512] = {0}, key[512] = {0};
+    char helper[512] = {0}, local[512] = {0};
     build_path(helper, sizeof(helper), "%s", "addons/amxmodx/configs/hldsprof/hldsprof-upload");
-    build_path(key, sizeof(key), "%s", "addons/amxmodx/configs/hldsprof/upload.key");
-    if (access(key, R_OK)) {
-        server_print("[hldsprof] Local only. Missing or unreadable configs/hldsprof/upload.key.\n");
+    build_path(local, sizeof(local), "%s", "addons/amxmodx/configs/hldsprof/local-only");
+    if (access(local, F_OK) == 0 || errno != ENOENT) {
+        server_print("[hldsprof] Local only. Check configs/hldsprof/local-only.\n");
         return 0;
     }
     if (access(helper, X_OK)) {

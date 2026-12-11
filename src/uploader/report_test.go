@@ -78,10 +78,9 @@ func TestOffset(t *testing.T) {
 }
 
 func TestPublish(t *testing.T) {
-	token := strings.Repeat("a", 64)
 	id := strings.Repeat("b", 32)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "POST" || r.Header.Get("Authorization") != "Bearer "+token {
+		if r.Method != "POST" || r.Header.Get("Authorization") != "" || r.URL.Path == "/private" {
 			w.WriteHeader(401)
 			return
 		}
@@ -93,13 +92,13 @@ func TestPublish(t *testing.T) {
 		w.Write([]byte(id))
 	}))
 	defer server.Close()
-	if _, code := publish(server.URL, "wrong", nil); code != 13 {
+	if _, code := publish(server.URL+"/private", nil); code != 13 {
 		t.Fatal(code)
 	}
-	if _, code := publish(server.URL+"/redirect", token, nil); code != 14 {
+	if _, code := publish(server.URL+"/redirect", nil); code != 14 {
 		t.Fatal(code)
 	}
-	got, code := publish(server.URL, token, []byte("{}"))
+	got, code := publish(server.URL, []byte("{}"))
 	if code != 0 || got != id {
 		t.Fatal(code)
 	}

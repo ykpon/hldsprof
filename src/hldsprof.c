@@ -702,7 +702,7 @@ static const Native natives[] = {
 EXPORT int AMXX_Query(int *version, ModuleInfo *info)
 {
     static const ModuleInfo module = {
-        "HLDS Profiler", "HLDS Profiler", "3.1", 0, "HLDSPROF", "hldsprof", ""
+        "HLDS Profiler", "HLDS Profiler", "3.2", 0, "HLDSPROF", "hldsprof", ""
     };
     if (!version || !info)
         return 2;

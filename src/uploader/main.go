@@ -21,7 +21,7 @@ func validHex(s string, size int) bool {
 	return err == nil
 }
 
-func publish(url, token string, data []byte) (string, int) {
+func publish(url string, data []byte) (string, int) {
 	client := http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	for attempt := 0; attempt < 3; attempt++ {
 		if attempt > 0 {
@@ -31,7 +31,6 @@ func publish(url, token string, data []byte) (string, int) {
 		if err != nil {
 			return "", 15
 		}
-		req.Header.Set("Authorization", "Bearer "+token)
 		req.Header.Set("Content-Type", "application/json")
 		res, err := client.Do(req)
 		if err != nil {
@@ -77,15 +76,6 @@ func run() int {
 		return 11
 	}
 	path := os.Args[1]
-	exe, err := os.Executable()
-	if err != nil {
-		return 12
-	}
-	key, err := os.ReadFile(filepath.Join(filepath.Dir(exe), "upload.key"))
-	token := strings.TrimSpace(string(key))
-	if err != nil || !validHex(token, 64) {
-		return 12
-	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return 11
@@ -94,7 +84,7 @@ func run() int {
 	if err != nil {
 		return 11
 	}
-	id, code := publish(site+"/api/reports", token, data)
+	id, code := publish(site+"/api/reports", data)
 	if code != 0 {
 		return code
 	}
