@@ -1,0 +1,4 @@
+/build/
+**/upload.key
+*.link
+hp-*.json
