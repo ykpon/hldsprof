@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-var site = "https://amxprof.hmm.su"
+var site = "https://dsprof.hmm.su"
 
 func validHex(s string, size int) bool {
 	if len(s) != size || s != strings.ToLower(s) {

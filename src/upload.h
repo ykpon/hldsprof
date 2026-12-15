@@ -4,7 +4,7 @@
 #include <dirent.h>
 #include <sys/wait.h>
 
-#define PROFILER_SITE "https://amxprof.hmm.su"
+#define PROFILER_SITE "https://dsprof.hmm.su"
 static struct {
     pid_t pid;
     char path[512];
@@ -36,11 +36,11 @@ static cell poll_uploads(Amx *amx, cell *params)
         }
         if ((pid < 0 || (WIFEXITED(status) && WEXITSTATUS(status) == 0)) &&
             strlen(id) == 32 && strspn(id, "0123456789abcdef") == 32) {
-            server_print("[hldsprof] Report %s: " PROFILER_SITE "/r/%s\n",
+            server_print("[dsprof] Report %s: " PROFILER_SITE "/r/%s\n",
                          basename_of(uploads[i].path), id);
         } else {
             int code = pid > 0 && WIFEXITED(status) ? WEXITSTATUS(status) : -1;
-            server_print("[hldsprof] Upload failed (%d). Local file: %s. Retry: hlds_prof_upload\n",
+            server_print("[dsprof] Upload failed (%d). Local file: %s. Retry: ds_prof_upload\n",
                          code, uploads[i].path);
         }
     }
@@ -83,36 +83,36 @@ static int upload(const char *path)
     build_path(helper, sizeof(helper), "%s", "addons/amxmodx/configs/hldsprof/hldsprof-upload");
     build_path(local, sizeof(local), "%s", "addons/amxmodx/configs/hldsprof/local-only");
     if (access(local, F_OK) == 0 || errno != ENOENT) {
-        server_print("[hldsprof] Local only. Check configs/hldsprof/local-only.\n");
+        server_print("[dsprof] Local only. Check configs/hldsprof/local-only.\n");
         return 0;
     }
     if (access(helper, X_OK)) {
-        server_print("[hldsprof] Local only. Check configs/hldsprof/hldsprof-upload and chmod +x.\n");
+        server_print("[dsprof] Local only. Check configs/hldsprof/hldsprof-upload and chmod +x.\n");
         return 0;
     }
     poll_uploads(NULL, NULL);
     size_t index = COUNT(uploads);
     for (size_t i = 0; i < COUNT(uploads); ++i) {
         if (uploads[i].pid && !strcmp(uploads[i].path, path)) {
-            server_print("[hldsprof] Upload already running.\n");
+            server_print("[dsprof] Upload already running.\n");
             return 0;
         }
         if (!uploads[i].pid)
             index = i;
     }
     if (index == COUNT(uploads)) {
-        server_print("[hldsprof] Four uploads in progress. Retry later with hlds_prof_upload.\n");
+        server_print("[dsprof] Four uploads in progress. Retry later with ds_prof_upload.\n");
         return 0;
     }
     pid_t child;
     int error = launch_uploader(&child, helper, path);
     if (error) {
-        server_print("[hldsprof] Could not start uploader (%d).\n", error);
+        server_print("[dsprof] Could not start uploader (%d).\n", error);
         return 0;
     }
     uploads[index].pid = child;
     snprintf(uploads[index].path, sizeof(uploads[index].path), "%s", path);
-    server_print("[hldsprof] Uploading to " PROFILER_SITE " ...\n");
+    server_print("[dsprof] Uploading to " PROFILER_SITE " ...\n");
     return 1;
 }
 
@@ -121,7 +121,7 @@ static cell retry_upload(Amx *amx, cell *params)
     (void)amx;
     (void)params;
     if (!last_report[0]) {
-        server_print("[hldsprof] No saved report in this process.\n");
+        server_print("[dsprof] No saved report in this process.\n");
         return 0;
     }
     return upload(last_report);

@@ -12,8 +12,8 @@ typedef struct {
 } MetaInfo;
 
 static MetaInfo info = {
-    "5:13", "HLDS Profiler VM", "3.3", __DATE__, "HLDS Profiler",
-    "https://amxprof.hmm.su", "HLDSPROF", 1, 0
+    "5:13", "DS Profiler VM", "3.3", __DATE__, "DS Profiler",
+    "https://dsprof.hmm.su", "HLDSPROF", 1, 0
 };
 static VmMeasure observer;
 static VmExec jit, interpreter;
@@ -73,7 +73,7 @@ static VmExec original(void *caller, const char *symbol, VmExec wrapper)
         if (fn && fn != wrapper)
             return fn;
     }
-    fprintf(stderr, "[hldsprof] Cannot resolve AMXX entry %s\n", symbol);
+    fprintf(stderr, "[dsprof] Cannot resolve AMXX entry %s\n", symbol);
     return NULL;
 }
 

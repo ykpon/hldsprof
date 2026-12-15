@@ -475,7 +475,7 @@ static int save_report(void)
     snprintf(temporary, sizeof(temporary), "%s.tmp-XXXXXX", path);
     int fd = mkstemp(temporary);
     if (fd < 0) {
-        server_print("[hldsprof] Cannot create report in %s (errno=%d).\n", session.directory, errno);
+        server_print("[dsprof] Cannot create report in %s (errno=%d).\n", session.directory, errno);
         return 0;
     }
     FILE *f = fdopen(fd, "w");
@@ -490,11 +490,11 @@ static int save_report(void)
     }
     if (!ok || rename(temporary, path) != 0) {
         unlink(temporary);
-        server_print("[hldsprof] Could not write %s. Run hlds_prof_stop to retry.\n", path);
+        server_print("[dsprof] Could not write %s. Run ds_prof_stop to retry.\n", path);
         return 0;
     }
     session.pending = 0;
-    server_print("[hldsprof] %s: %s (%llu intervals, %d CPU samples)\n", session.reason, path,
+    server_print("[dsprof] %s: %s (%llu intervals, %d CPU samples)\n", session.reason, path,
                  (unsigned long long)session.gaps, delivered);
     snprintf(last_report, sizeof(last_report), "%s", path);
     upload(last_report);
@@ -536,7 +536,7 @@ static cell begin_native(Amx *amx, cell *a)
     if (!session.directory[0] || strlen(session.directory) == sizeof(session.directory) - 1)
         return -2;
     if (mkdir(session.directory, 0700) != 0 && errno != EEXIST) {
-        server_print("[hldsprof] Cannot create report directory %s (errno=%d).\n",
+        server_print("[dsprof] Cannot create report directory %s (errno=%d).\n",
                      session.directory, errno);
         return -3;
     }
@@ -560,10 +560,10 @@ static cell begin_native(Amx *amx, cell *a)
     epoch_nanos = session.start % (1000 * MS);
     session.active = 1;
     if (!bind_observer || !bind_observer(measure_exec))
-        server_print("[hldsprof] VM timing unavailable. Load hldsprof_mm_i386.so before AMX Mod X.\n");
+        server_print("[dsprof] VM timing unavailable. Load hldsprof_mm_i386.so before AMX Mod X.\n");
     session.sampling_error = start_sampler(session.rate);
     if (session.sampling_error)
-        server_print("[hldsprof] CPU sampling unavailable (errno=%d). Frame and scope timing enabled.\n",
+        server_print("[dsprof] CPU sampling unavailable (errno=%d). Frame and scope timing enabled.\n",
                      session.sampling_error);
     return 1;
 }
@@ -721,14 +721,14 @@ static const Native natives[] = {
     {"hp_internal_begin", begin_native}, {"hp_internal_frame", frame_native},
     {"hp_internal_stop", stop_native}, {"hp_internal_inventory", inventory_native},
     {"hp_internal_poll", poll_uploads}, {"hp_internal_retry", retry_upload},
-    {"hlds_prof_enter", enter_native}, {"hlds_prof_leave", leave_native},
+    {"ds_prof_enter", enter_native}, {"ds_prof_leave", leave_native},
     {NULL, NULL}
 };
 
 EXPORT int AMXX_Query(int *version, ModuleInfo *info)
 {
     static const ModuleInfo module = {
-        "HLDS Profiler", "HLDS Profiler", "3.3", 0, "HLDSPROF", "hldsprof", ""
+        "DS Profiler", "DS Profiler", "3.3", 0, "HLDSPROF", "hldsprof", ""
     };
     if (!version || !info)
         return 2;
