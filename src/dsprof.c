@@ -213,7 +213,7 @@ static const char *basename_of(const char *path)
     return slash ? slash + 1 : path;
 }
 
-#include "upload.h"
+
 
 static void print_ms(FILE *, uint64_t);
 static void print_u64(FILE *, uint64_t);
@@ -333,8 +333,12 @@ static int compare_gaps(const void *left, const void *right)
     return x < y ? 1 : x > y ? -1 : 0;
 }
 
-static void write_json(FILE *f)
+#include "summary.h"
+
+static void write_json(FILE *f, int shared)
 {
+    if (shared) fprintf(f, "{\"schema\":1,\"unix_start\":%ld,",session.created);
+    else
     fprintf(f, "{\"schema\":1,\"pid\":%ld,\"unix_start\":%ld,", (long)getpid(), session.created);
     write_vm(f);
     write_libraries(f);
@@ -383,6 +387,11 @@ static void write_json(FILE *f)
         print_ms(f, gap->end - gap->start);
         fputs(",\"thread_cpu_ms\":", f);
         print_ms(f, gap->cpu);
+        if (shared) {
+            cpu_json(f,gap);
+            fputs(",\"wall_minus_thread_cpu_ms\":",f);
+            print_ms(f,since(gap->end-gap->start,gap->cpu));
+        }
         if (gap->best) {
             fputc(',', f);
             field(f, "top_plugin", vm.plugins[gap->best-1].file);
@@ -403,28 +412,32 @@ static void write_json(FILE *f)
     unsigned total = (unsigned)delivered;
     unsigned first = total > SAMPLE_CAP ? total - SAMPLE_CAP : 0;
     fprintf(f, "]},\"sampling\":{\"requested_hz\":%u,\"error\":%d,\"delivered\":%u,"
-               "\"overruns\":%u,\"overwritten\":%u},\"maps\":[",
+               "\"overruns\":%u,\"overwritten\":%u}",
             session.rate, session.sampling_error, total, (unsigned)overruns, first);
-    for (size_t i = 0; i < session.mapping_count; ++i) {
-        const Mapping *mapping = &session.mappings[i];
-        fprintf(f, "%s{\"begin\":%u,\"end\":%u,\"offset\":%u,", i ? "," : "",
-                (unsigned)mapping->begin, (unsigned)mapping->end, (unsigned)mapping->offset);
-        field(f, "path", mapping->path);
-        if (lib_stats.by_map[i]) {
-            fputc(',', f);
-            field(f, "label", lib_stats.libs[lib_stats.by_map[i]-1].label);
+    if (!shared) {
+        fputs(",\"maps\":[",f);
+        for (size_t i = 0; i < session.mapping_count; ++i) {
+            const Mapping *mapping = &session.mappings[i];
+            fprintf(f, "%s{\"begin\":%u,\"end\":%u,\"offset\":%u,", i ? "," : "",
+                    (unsigned)mapping->begin, (unsigned)mapping->end, (unsigned)mapping->offset);
+            field(f, "path", mapping->path);
+            if (lib_stats.by_map[i]) {
+                fputc(',', f);
+                field(f, "label", lib_stats.libs[lib_stats.by_map[i]-1].label);
+            }
+            fputc('}', f);
         }
-        fputc('}', f);
+        fputs("],\"jit\":[", f);
+        for (size_t i = 0; i < session.jit_count; ++i) {
+            const JitRange *range = &session.jit[i];
+            fprintf(f, "%s{\"begin\":%u,\"end\":%u,", i ? "," : "",
+                    (unsigned)range->begin, (unsigned)range->end);
+            field(f, "plugin", range->plugin);
+            fputc('}', f);
+        }
+        fputc(']',f);
     }
-    fputs("],\"jit\":[", f);
-    for (size_t i = 0; i < session.jit_count; ++i) {
-        const JitRange *range = &session.jit[i];
-        fprintf(f, "%s{\"begin\":%u,\"end\":%u,", i ? "," : "",
-                (unsigned)range->begin, (unsigned)range->end);
-        field(f, "plugin", range->plugin);
-        fputc('}', f);
-    }
-    fputs("],\"inventory\":[", f);
+    fputs(",\"inventory\":[", f);
     for (size_t i = 0; i < session.item_count; ++i) {
         const Inventory *item = &session.items[i];
         fprintf(f, "%s{", i ? "," : "");
@@ -441,7 +454,7 @@ static void write_json(FILE *f)
     }
     fputs("],\"inventory_omitted\":", f);
     print_u64(f, session.omitted_inventory);
-    fputs(",\"scopes\":[", f);
+    fputs(shared ? ",\"scope_timing\":[" : ",\"scopes\":[", f);
     for (size_t i = 0; i < session.scope_count; ++i) {
         const Scope *scope = &session.scopes[i];
         fprintf(f, "%s{", i ? "," : "");
@@ -454,18 +467,29 @@ static void write_json(FILE *f)
         print_ms(f, scope->total);
         fputs(",\"max_wall_ms\":", f);
         print_ms(f, scope->max);
+        if (shared && scope->count) {
+            fputs(",\"avg_wall_ms\":",f);
+            print_ms(f,scope->total/scope->count);
+        }
         fputc('}', f);
     }
     fputs("],\"scope_unclosed_calls\":", f);
     print_u64(f, session.unclosed);
     fputs(",\"scope_omitted_calls\":", f);
     print_u64(f, session.omitted_scopes);
+    if (shared) {
+        inventory_json(f);
+        fputc('}',f);
+        return;
+    }
     fputs(",\"samples\":[", f);
     for (unsigned i = first; i < total; ++i)
         fprintf(f, "%s[%d.%03d,%u]", i == first ? "" : ",",
                 ticks[i % SAMPLE_CAP], micros[i % SAMPLE_CAP], (unsigned)pcs[i % SAMPLE_CAP]);
     fputs("]}\n", f);
 }
+
+#include "upload.h"
 
 static int save_report(void)
 {
@@ -481,7 +505,7 @@ static int save_report(void)
     FILE *f = fdopen(fd, "w");
     int ok = 0;
     if (f) {
-        write_json(f);
+        write_json(f,0);
         ok = !ferror(f);
         if (fclose(f) != 0)
             ok = 0;
@@ -524,6 +548,8 @@ static cell begin_native(Amx *amx, cell *a)
         return -1;
     if (a[1] < 0 || a[1] > 86400 || a[2] < 10 || a[2] > 199 || a[3] < 1 || a[3] > 60000)
         return -2;
+    if (poll_uploads(NULL,NULL)) return -4;
+    last_report[0]=0;
     memset(&session, 0, sizeof(session));
     const char *directory = pawn_string(amx, a[4], 0);
     if (!*directory || strlen(directory) >= sizeof(session.directory))
@@ -765,5 +791,6 @@ EXPORT int AMXX_Detach(void)
         finish("module_detach");
     else if (session.pending)
         save_report();
+    finish_upload(1);
     return 0;
 }

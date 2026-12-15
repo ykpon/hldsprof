@@ -18,14 +18,14 @@ if [ "${HLDS_CENTOS7_RUNTIME_ONLY:-0}" = 1 ]; then
     "$cc" -m32 -std=gnu99 -Wall -Wextra -Werror -O2 -fPIC -fvisibility=hidden \
         -I"$output/compat" -shared -nostdlib -Wl,-z,defs,-z,relro,-z,now,-z,noexecstack \
         -o "$output/dsprof_amxx_i386.so" "$source_dir/dsprof.c" \
-        /lib/libc.so.6 /lib/librt.so.1 /lib/libdl.so.2 -lgcc
+        /lib/libpthread.so.0 /lib/libc.so.6 /lib/librt.so.1 /lib/libdl.so.2 -lgcc
     "$cc" -m32 -std=gnu99 -Wall -Wextra -Werror -O2 -fPIC -fvisibility=hidden \
         -I"$output/compat" -shared -nostdlib -Wl,-z,defs,-z,relro,-z,now,-z,noexecstack,-Bsymbolic \
         -o "$output/dsprof_mm_i386.so" "$source_dir/metamod.c" /lib/libc.so.6 /lib/libdl.so.2 -lgcc
 else
     "$cc" -m32 -std=gnu99 -Wall -Wextra -Werror -O2 -fPIC -fvisibility=hidden \
         -shared -Wl,-z,defs,-z,relro,-z,now,-z,noexecstack \
-        -o "$output/dsprof_amxx_i386.so" "$source_dir/dsprof.c" -lrt -ldl
+        -o "$output/dsprof_amxx_i386.so" "$source_dir/dsprof.c" -lrt -ldl -pthread
     "$cc" -m32 -std=gnu99 -Wall -Wextra -Werror -O2 -fPIC -fvisibility=hidden \
         -shared -Wl,-z,defs,-z,relro,-z,now,-z,noexecstack,-Bsymbolic \
         -o "$output/dsprof_mm_i386.so" "$source_dir/metamod.c" -ldl

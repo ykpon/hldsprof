@@ -69,6 +69,8 @@ public command_start()
         capture_inventory();
         server_print("[dsprof] Started. Timeout=%d sec (0=manual), CPU rate=%d Hz, slow gap >=%d ms.",
                      seconds, hz, slow_ms);
+    } else if (result == -4) {
+        server_print("[dsprof] Upload in progress. Wait for the report link.");
     } else if (result == -1) {
         server_print("[dsprof] A capture is active or a report is pending. Run ds_prof_stop.");
     } else {
