@@ -1,4 +1,4 @@
 * text=auto eol=lf
 *.amxx binary
 *.so binary
-hldsprof-upload binary
+dsprof-upload binary

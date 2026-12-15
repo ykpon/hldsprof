@@ -1,3 +1,3 @@
-module hldsprof/upload
+module dsprof/upload
 
 go 1.24

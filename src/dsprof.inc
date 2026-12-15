@@ -1,9 +1,9 @@
-#if defined _hldsprof_included
+#if defined _dsprof_included
     #endinput
 #endif
-#define _hldsprof_included
+#define _dsprof_included
 
-#pragma reqlib hldsprof
+#pragma reqlib dsprof
 
 // Returns 0 when there is no active capture or the scope limit was reached.
 native ds_prof_enter(const function_name[]);

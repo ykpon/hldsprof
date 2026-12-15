@@ -80,14 +80,14 @@ static int launch_uploader(pid_t *child, char *helper, const char *path)
 static int upload(const char *path)
 {
     char helper[512] = {0}, local[512] = {0};
-    build_path(helper, sizeof(helper), "%s", "addons/amxmodx/configs/hldsprof/hldsprof-upload");
-    build_path(local, sizeof(local), "%s", "addons/amxmodx/configs/hldsprof/local-only");
+    build_path(helper, sizeof(helper), "%s", "addons/amxmodx/configs/dsprof/dsprof-upload");
+    build_path(local, sizeof(local), "%s", "addons/amxmodx/configs/dsprof/local-only");
     if (access(local, F_OK) == 0 || errno != ENOENT) {
-        server_print("[dsprof] Local only. Check configs/hldsprof/local-only.\n");
+        server_print("[dsprof] Local only. Check configs/dsprof/local-only.\n");
         return 0;
     }
     if (access(helper, X_OK)) {
-        server_print("[dsprof] Local only. Check configs/hldsprof/hldsprof-upload and chmod +x.\n");
+        server_print("[dsprof] Local only. Check configs/dsprof/dsprof-upload and chmod +x.\n");
         return 0;
     }
     poll_uploads(NULL, NULL);

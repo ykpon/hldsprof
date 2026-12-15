@@ -470,7 +470,7 @@ static void write_json(FILE *f)
 static int save_report(void)
 {
     char path[512], temporary[528];
-    snprintf(path, sizeof(path), "%s/hp-%ld-%ld-%u.json", session.directory,
+    snprintf(path, sizeof(path), "%s/dsprof-%ld-%ld-%u.json", session.directory,
              session.created, (long)getpid(), session.sequence);
     snprintf(temporary, sizeof(temporary), "%s.tmp-XXXXXX", path);
     int fd = mkstemp(temporary);
@@ -560,7 +560,7 @@ static cell begin_native(Amx *amx, cell *a)
     epoch_nanos = session.start % (1000 * MS);
     session.active = 1;
     if (!bind_observer || !bind_observer(measure_exec))
-        server_print("[dsprof] VM timing unavailable. Load hldsprof_mm_i386.so before AMX Mod X.\n");
+        server_print("[dsprof] VM timing unavailable. Load dsprof_mm_i386.so before AMX Mod X.\n");
     session.sampling_error = start_sampler(session.rate);
     if (session.sampling_error)
         server_print("[dsprof] CPU sampling unavailable (errno=%d). Frame and scope timing enabled.\n",
@@ -728,7 +728,7 @@ static const Native natives[] = {
 EXPORT int AMXX_Query(int *version, ModuleInfo *info)
 {
     static const ModuleInfo module = {
-        "DS Profiler", "DS Profiler", "3.3", 0, "HLDSPROF", "hldsprof", ""
+        "dsprof", "dsprof", "3.3", 0, "DSPROF", "dsprof", ""
     };
     if (!version || !info)
         return 2;
@@ -755,7 +755,7 @@ EXPORT int AMXX_Attach(void *(*request)(const char *))
         !get_string || !build_path || !server_print)
         return 3;
     add_natives(natives);
-    bind_observer = (BindObserver)dlsym(RTLD_DEFAULT, "hldsprof_observe_v1");
+    bind_observer = (BindObserver)dlsym(RTLD_DEFAULT, "dsprof_observe_v1");
     return 0;
 }
 

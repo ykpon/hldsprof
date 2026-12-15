@@ -12,8 +12,8 @@ typedef struct {
 } MetaInfo;
 
 static MetaInfo info = {
-    "5:13", "DS Profiler VM", "3.3", __DATE__, "DS Profiler",
-    "https://dsprof.hmm.su", "HLDSPROF", 1, 0
+    "5:13", "dsprof", "3.3", __DATE__, "dsprof",
+    "https://dsprof.hmm.su", "DSPROF", 1, 0
 };
 static VmMeasure observer;
 static VmExec jit, interpreter;
@@ -56,7 +56,7 @@ EXPORT int Meta_Detach(int when, int reason)
     return 0;
 }
 
-EXPORT unsigned hldsprof_observe_v1(VmMeasure measure)
+EXPORT unsigned dsprof_observe_v1(VmMeasure measure)
 {
     observer = measure;
     return seen;

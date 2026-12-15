@@ -17,20 +17,20 @@ if [ "${HLDS_CENTOS7_RUNTIME_ONLY:-0}" = 1 ]; then
     : > "$output/compat/gnu/stubs-32.h"
     "$cc" -m32 -std=gnu99 -Wall -Wextra -Werror -O2 -fPIC -fvisibility=hidden \
         -I"$output/compat" -shared -nostdlib -Wl,-z,defs,-z,relro,-z,now,-z,noexecstack \
-        -o "$output/hldsprof_amxx_i386.so" "$source_dir/hldsprof.c" \
+        -o "$output/dsprof_amxx_i386.so" "$source_dir/dsprof.c" \
         /lib/libc.so.6 /lib/librt.so.1 /lib/libdl.so.2 -lgcc
     "$cc" -m32 -std=gnu99 -Wall -Wextra -Werror -O2 -fPIC -fvisibility=hidden \
         -I"$output/compat" -shared -nostdlib -Wl,-z,defs,-z,relro,-z,now,-z,noexecstack,-Bsymbolic \
-        -o "$output/hldsprof_mm_i386.so" "$source_dir/metamod.c" /lib/libc.so.6 /lib/libdl.so.2 -lgcc
+        -o "$output/dsprof_mm_i386.so" "$source_dir/metamod.c" /lib/libc.so.6 /lib/libdl.so.2 -lgcc
 else
     "$cc" -m32 -std=gnu99 -Wall -Wextra -Werror -O2 -fPIC -fvisibility=hidden \
         -shared -Wl,-z,defs,-z,relro,-z,now,-z,noexecstack \
-        -o "$output/hldsprof_amxx_i386.so" "$source_dir/hldsprof.c" -lrt -ldl
+        -o "$output/dsprof_amxx_i386.so" "$source_dir/dsprof.c" -lrt -ldl
     "$cc" -m32 -std=gnu99 -Wall -Wextra -Werror -O2 -fPIC -fvisibility=hidden \
         -shared -Wl,-z,defs,-z,relro,-z,now,-z,noexecstack,-Bsymbolic \
-        -o "$output/hldsprof_mm_i386.so" "$source_dir/metamod.c" -ldl
+        -o "$output/dsprof_mm_i386.so" "$source_dir/metamod.c" -ldl
 fi
 
 cd "$scripting"
 LD_LIBRARY_PATH="$scripting${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-    ./amxxpc "$source_dir/hldsprof.sma" "-i$scripting/include" "-o$output/hldsprof.amxx"
+    ./amxxpc "$source_dir/dsprof.sma" "-i$scripting/include" "-o$output/dsprof.amxx"

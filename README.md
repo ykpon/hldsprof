@@ -4,6 +4,8 @@
 
 ## Установка
 
+При обновлении с `hldsprof` остановите сервер, переименуйте папки `configs/hldsprof` и `data/hldsprof` в `dsprof` внутри соответствующих каталогов. Замените старые записи в трёх конфигурационных файлах по инструкции ниже. Сохраните старые отчёты и `local-only`. Для скриптов с ручными метками обновите include и пересоберите их с `dsprof.inc`.
+
 Готовые файлы лежат в [cstrike](cstrike), исходники — в [src](src). Проверено на HLDS 7882, Metamod-P 1.21p37 и AMX Mod X 1.9.0.5294 с JIT и ASM32 на CentOS 7. Нужны Fakemeta и доступ к `/proc`.
 
 1. Остановите HLDS. Из каталога репозитория скопируйте содержимое `cstrike` в папку игры с сохранением путей. Замените `/path/to/game` на каталог с `hlds_linux`.
@@ -11,17 +13,17 @@
    ```sh
    cp -R cstrike/. /path/to/game/cstrike/
    cd /path/to/game
-   chmod 755 cstrike/addons/amxmodx/configs/hldsprof/hldsprof-upload
+   chmod 755 cstrike/addons/amxmodx/configs/dsprof/dsprof-upload
    ```
 
 2. В `cstrike/addons/metamod/plugins.ini` добавьте строку профайлера **перед** существующей строкой AMX Mod X. Пример порядка загрузки
 
    ```ini
-   linux addons/metamod/dlls/hldsprof_mm_i386.so
+   linux addons/metamod/dlls/dsprof_mm_i386.so
    linux addons/amxmodx/dlls/amxmodx_mm_i386.so
    ```
 
-3. В `cstrike/addons/amxmodx/configs/modules.ini` добавьте `hldsprof`, в `cstrike/addons/amxmodx/configs/plugins.ini` — `hldsprof.amxx`. Каждая запись нужна один раз.
+3. В `cstrike/addons/amxmodx/configs/modules.ini` добавьте `dsprof`, в `cstrike/addons/amxmodx/configs/plugins.ini` — `dsprof.amxx`. Каждая запись нужна один раз.
 4. Запустите HLDS заново. Смена карты не меняет порядок загрузки библиотек. Проверьте `meta list`, `amxx modules` и `amxx plugins`. Во всех трёх списках должна быть версия 3.3.
 
 ## Первый замер
@@ -39,10 +41,10 @@ ds_prof_start 60 99 10
 С версии 3.2 сводка автоматически отправляется на `https://dsprof.hmm.su` без ключа. Отчёт доступен всем, кто знает ссылку. Для локальной записи без отправки создайте пустой файл перед замером из каталога с `hlds_linux`.
 
 ```sh
-touch cstrike/addons/amxmodx/configs/hldsprof/local-only
+touch cstrike/addons/amxmodx/configs/dsprof/local-only
 ```
 
-Чтобы снова включить отправку, удалите `local-only`. Для загрузки нужны исходящий HTTPS и корневые сертификаты. После записи `hldsprof-upload` в отдельном процессе разберёт локальные ELF-файлы и отправит сводку. Консоль покажет ссылку вида `https://dsprof.hmm.su/r/<id>`.
+Чтобы снова включить отправку, удалите `local-only`. Для загрузки нужны исходящий HTTPS и корневые сертификаты. После записи `dsprof-upload` в отдельном процессе разберёт локальные ELF-файлы и отправит сводку. Консоль покажет ссылку вида `https://dsprof.hmm.su/r/<id>`.
 
 Старые `upload.key`, `upload.py` и `symbolize.py` больше не используются. Для работы готовой сборки не нужны Python, Go и curl. При наличии `/usr/bin/c++filt` загрузчик выводит развёрнутые имена функций C++.
 
@@ -56,7 +58,7 @@ touch cstrike/addons/amxmodx/configs/hldsprof/local-only
 
 `ds_prof_status` показывает состояние и число фоновых отправок. `ds_prof_stop` завершает запись. `ds_prof_upload` повторяет отправку последнего файла текущего процесса. Таймаут проверяется на кадрах, поэтому при полной остановке потока файл сохранится после его возобновления.
 
-Исходные файлы остаются в `cstrike/addons/amxmodx/data/hldsprof/hp-*.json`. Их можно открыть на главной странице без отправки на сервер. Успешная загрузка создаёт рядом файл `.json.link`. В сводку входят карта, версии, имена плагинов, библиотек и функций, статистика и медленные кадры. Загрузчик исключает PID, адреса выборок и полные пути библиотек.
+Исходные файлы остаются в `cstrike/addons/amxmodx/data/dsprof/dsprof-*.json`. Их можно открыть на главной странице без отправки на сервер. Успешная загрузка создаёт рядом файл `.json.link`. В сводку входят карта, версии, имена плагинов, библиотек и функций, статистика и медленные кадры. Загрузчик исключает PID, адреса выборок и полные пути библиотек.
 
 ## Как читать отчёт
 
@@ -68,7 +70,7 @@ touch cstrike/addons/amxmodx/configs/hldsprof/local-only
 - **Плагины.** Нажмите на заголовок для сортировки или на имя для просмотра функций. CPU в мс — сумма процессорного времени плагина в главном потоке. CPU в процентах — эта сумма, делённая на длительность записи и умноженная на 100. За 60 секунд 600 мс CPU соответствуют 1% одного ядра.
 - **Время** включает ожидание. Из сумм времени и CPU вычитаются вложенные вызовы VM. **Макс** показывает самый долгий вызов целиком с вложенными вызовами. Синхронная работа нативных функций входит во время вызывающего плагина. Фоновые потоки не учитываются.
 - **RAM** — резидентные страницы выделенной области JIT на момент остановки, округлённые до страниц ОС. **VM** — размер образа скрипта с кодом, данными и резервом стека и кучи. Эти столбцы нельзя складывать. В режиме debug страницы могут быть общими, поэтому доступен только размер VM. Память нативных модулей, SQL, динамических контейнеров и других общих ресурсов по плагинам не распределяется.
-- **Pawn** показывает входы в VM, в том числе публичные обработчики. Обычные внутренние функции входят во время обработчика. Для отдельного участка можно подключить `src/hldsprof.inc`, обернуть вызов в `ds_prof_enter` и `ds_prof_leave`, затем пересобрать этот скрипт. Такие замеры видны в «Метки».
+- **Pawn** показывает входы в VM, в том числе публичные обработчики. Обычные внутренние функции входят во время обработчика. Для отдельного участка можно подключить `src/dsprof.inc`, обернуть вызов в `ds_prof_enter` и `ds_prof_leave`, затем пересобрать этот скрипт. Такие замеры видны в «Метки».
 - **Медленные кадры.** Сравните длительность интервала и CPU главного потока. Большая разница возможна при ожидании следующего кадра, вводе-выводе или вытеснении планировщиком. Для 32 самых длинных превышений показан плагин с наибольшим временем CPU. Проверьте, какую часть задержки объясняет это время.
 - **Функции CPU** и **Компоненты** — оценки по выборкам. Вызов из Pawn может попасть в библиотеку, где в момент выборки работал процессор. Эти доли пересекаются со временем плагинов. Буфер хранит последние 131 072 выборки.
 
@@ -92,10 +94,10 @@ touch cstrike/addons/amxmodx/configs/hldsprof/local-only
 
 ```sh
 sh src/build.sh /path/to/cstrike/addons/amxmodx/scripting ./build
-cp build/hldsprof.amxx cstrike/addons/amxmodx/plugins/
-cp build/hldsprof_amxx_i386.so cstrike/addons/amxmodx/modules/
-cp build/hldsprof_mm_i386.so cstrike/addons/metamod/dlls/
-(cd src/uploader && go test ./... && CGO_ENABLED=0 GOOS=linux GOARCH=386 go build -trimpath -buildvcs=false -ldflags="-s -w" -o ../../cstrike/addons/amxmodx/configs/hldsprof/hldsprof-upload .)
+cp build/dsprof.amxx cstrike/addons/amxmodx/plugins/
+cp build/dsprof_amxx_i386.so cstrike/addons/amxmodx/modules/
+cp build/dsprof_mm_i386.so cstrike/addons/metamod/dlls/
+(cd src/uploader && go test ./... && CGO_ENABLED=0 GOOS=linux GOARCH=386 go build -trimpath -buildvcs=false -ldflags="-s -w" -o ../../cstrike/addons/amxmodx/configs/dsprof/dsprof-upload .)
 ```
 
 Для CentOS 7 с 32-битными runtime-библиотеками и только 64-битным пакетом заголовков перед командой сборки задайте `HLDS_CENTOS7_RUNTIME_ONLY=1`.

@@ -2,7 +2,7 @@
 #include <amxmisc>
 #include <fakemeta>
 
-#pragma reqlib hldsprof
+#pragma reqlib dsprof
 
 native hp_internal_begin(seconds, hz, slow_ms, const directory[], const map[]);
 native hp_internal_frame();
@@ -15,7 +15,7 @@ new bool:g_running;
 
 public plugin_init()
 {
-    register_plugin("DS Profiler", "3.3", "DS Profiler");
+    register_plugin("dsprof", "3.3", "dsprof");
     register_srvcmd("ds_prof_start", "command_start");
     register_srvcmd("ds_prof_stop", "command_stop");
     register_srvcmd("ds_prof_status", "command_status");
@@ -60,7 +60,7 @@ public command_start()
 
     new directory[384], map[64];
     get_datadir(directory, charsmax(directory));
-    add(directory, charsmax(directory), "/hldsprof");
+    add(directory, charsmax(directory), "/dsprof");
     get_mapname(map, charsmax(map));
 
     new result = hp_internal_begin(seconds, hz, slow_ms, directory, map);
